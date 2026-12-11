@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Save"
+msgstr "Sichern (aa-early)"
+
+msgid "Only in the early file"
+msgstr "Nur in der frühen Datei"

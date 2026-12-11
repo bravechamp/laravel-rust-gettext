@@ -1,0 +1,37 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Hello %s"
+msgstr "Hallo %s"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Open"
+msgstr "Offen"
+
+msgctxt "verb"
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] "%d Datei"
+msgstr[1] "%d Dateien"
+
+msgctxt "inbox"
+msgid "%d message"
+msgid_plural "%d messages"
+msgstr[0] "%d Nachricht im Posteingang"
+msgstr[1] "%d Nachrichten im Posteingang"
+
+msgid "Welcome back, %1$s! You have %2$d new messages."
+msgstr "%2$d neue Nachrichten warten auf dich, %1$s!"

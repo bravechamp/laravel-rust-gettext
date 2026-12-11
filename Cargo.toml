@@ -1,0 +1,28 @@
+[package]
+name = "laravel-rust-gettext"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Gettext .mo catalogs, plural forms, printf-style placeholders and per-request locale selection for Laravel for Rust applications."
+repository = "https://github.com/bravechamp/laravel-rust-gettext"
+readme = "README.md"
+keywords = ["laravel", "gettext", "i18n", "localization", "translation"]
+categories = ["internationalization", "localization", "web-programming"]
+include = ["/src/**", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = ["minijinja"]
+## Registers the `__`, `_n`, `_p`, `_np` and `locale` functions in MiniJinja views.
+minijinja = ["laravel-rust/minijinja"]
+
+[dependencies]
+laravel-rust = { version = "0.3", default-features = false }
+tokio = { version = "1", default-features = false, features = ["rt"] }
+
+[dev-dependencies]
+laravel-rust = { version = "0.3", default-features = false, features = ["minijinja"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

@@ -162,7 +162,7 @@ that went through `SetLocale` uses the default locale.
 The output is escaped like any other value, translation included. A translation that contains
 markup needs `|safe`, and then its placeholder values are not escaped either.
 
-Laravel for Rust 0.3 defines no `__`, `_n`, `_p`, `_np` or `locale` view function of its own. If
+Laravel for Rust 0.4 defines no `__`, `_n`, `_p`, `_np` or `locale` view function of its own. If
 another package registers a function with one of these names, the provider registered later wins.
 
 ## Choosing the locale
@@ -201,7 +201,7 @@ When the header could decide, the response gets `Vary: Accept-Language`.
 
 ## Compatibility
 
-laravel-rust-gettext 0.1 works with laravel-rust 0.3. Minimum Rust version: 1.99.
+laravel-rust-gettext 0.1 works with laravel-rust 0.4. Minimum Rust version: 1.99.
 
 ## License
 

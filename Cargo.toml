@@ -20,9 +20,9 @@ default = ["minijinja"]
 minijinja = ["laravel-rust/minijinja"]
 
 [dependencies]
-laravel-rust = { version = "0.3", default-features = false }
+laravel-rust = { version = "0.4", default-features = false }
 tokio = { version = "1", default-features = false, features = ["rt"] }
 
 [dev-dependencies]
-laravel-rust = { version = "0.3", default-features = false, features = ["minijinja"] }
+laravel-rust = { version = "0.4", default-features = false, features = ["minijinja"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

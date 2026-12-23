@@ -234,6 +234,14 @@ impl LocaleScope {
         self.gettext.catalogs().gettext(self.locale(), msgid)
     }
 
+    /// The translation of `msgid` in this scope's locale, or `None` when the catalogs have none.
+    pub(crate) fn translation<'a>(&'a self, msgid: &str) -> Option<&'a str> {
+        self.gettext
+            .catalogs()
+            .get(self.locale())?
+            .translation(None, msgid)
+    }
+
     /// Translates a message with plural forms into this scope's locale.
     #[must_use]
     pub fn ngettext<'a>(&'a self, singular: &'a str, plural: &'a str, n: u64) -> &'a str {

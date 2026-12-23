@@ -162,8 +162,18 @@ that went through `SetLocale` uses the default locale.
 The output is escaped like any other value, translation included. A translation that contains
 markup needs `|safe`, and then its placeholder values are not escaped either.
 
-Laravel for Rust 0.4 defines no `__`, `_n`, `_p`, `_np` or `locale` view function of its own. If
-another package registers a function with one of these names, the provider registered later wins.
+Laravel for Rust 0.5 has a `__` view function of its own, for its JSON translations in `lang`.
+This crate's `__` replaces it and does its job too, so Laravel's own templates, such as the
+password reset email, keep working:
+
+- A `msgid` that the catalogs don't translate is looked up in the `lang` files, in Laravel's
+  current language (see [Choosing the locale](#choosing-the-locale)).
+- Keyword arguments fill `:name` placeholders as Laravel does, `:Name` and `:NAME` included:
+  `{{ __("This link expires in :minutes minutes.", minutes=60) }}`. Positional arguments still
+  fill `%s` placeholders.
+
+Laravel's `trans_choice` stays as it is. If another package registers `_n`, `_p`, `_np` or
+`locale`, the provider registered later wins.
 
 ## Choosing the locale
 
@@ -184,6 +194,10 @@ finds `de_DE`, and `de-CH, de-DE;q=0.9` with `de_AT` and `de_DE` on offer finds 
 
 When the header could decide, the response gets `Vary: Accept-Language`.
 
+`SetLocale` also sets Laravel's own language to the chosen locale (`laravel::lang::set_locale`),
+so the messages Laravel translates from `lang/*.json` follow it: `de_DE` reads `lang/de_DE.json`,
+then `lang/de.json`.
+
 ## Behaviour notes and limits
 
 - Placeholders are filled only when values are given: `__("100%", ())` stays `100%`, as PHP code
@@ -196,12 +210,12 @@ When the header could decide, the response gets `Vary: Accept-Language`.
   whole part.
 - Catalogs are loaded once. Changes need a restart; there is no hot reload.
 - `.po` files are not read; compile them with `msgfmt`.
-- Validation messages are not translated. Laravel for Rust is working on a hook for validation
-  messages, and this crate will plug into it once it ships.
+- Laravel's own messages, validation errors included, come from its `lang/*.json` files, not from
+  the catalogs. Run `laravel lang:publish de` to get them for translating.
 
 ## Compatibility
 
-laravel-rust-gettext 0.1 works with laravel-rust 0.4. Minimum Rust version: 1.99.
+laravel-rust-gettext 0.1 works with laravel-rust 0.5. Minimum Rust version: 1.99.
 
 ## License
 

@@ -1,6 +1,9 @@
 //! Translation functions for `MiniJinja` views.
 
-use laravel::view::minijinja::value::{Rest, Value, ValueKind};
+use std::borrow::Cow;
+
+use laravel::context::Context;
+use laravel::view::minijinja::value::{Kwargs, Rest, Value, ValueKind};
 use laravel::view::minijinja::{Environment, Error, ErrorKind};
 
 use crate::format::Arg;
@@ -8,6 +11,11 @@ use crate::scope::{Gettext, LocaleScope, fill};
 
 /// Adds `__`, `_n`, `_p`, `_np` and `locale`. Outside a [`LocaleScope`] they use `gettext`'s
 /// default locale.
+///
+/// Laravel registers a `__` of its own for its JSON translations, and this one replaces it, so it
+/// does that job too: a `msgid` the catalogs don't translate is looked up in the application's
+/// `lang` files, and keyword arguments fill `:name` placeholders. Laravel's own templates, such
+/// as the password reset email, call it that way.
 pub(crate) fn register(environment: &mut Environment<'static>, gettext: &Gettext) {
     let scope = {
         let gettext = gettext.clone();
@@ -15,9 +23,17 @@ pub(crate) fn register(environment: &mut Environment<'static>, gettext: &Gettext
     };
 
     let current = scope.clone();
-    environment.add_function("__", move |msgid: &str, args: Rest<Value>| {
-        fill(current().gettext(msgid), &values(&args))
-    });
+    environment.add_function(
+        "__",
+        move |msgid: &str, args: Rest<Value>, names: Kwargs| -> Result<String, Error> {
+            let scope = current();
+            let text = match scope.translation(msgid) {
+                Some(translated) => fill(translated, &values(&args)),
+                None => fill(&lang_translation(msgid), &values(&args)),
+            };
+            replace_names(&text, &names)
+        },
+    );
 
     let current = scope.clone();
     environment.add_function(
@@ -57,6 +73,72 @@ pub(crate) fn register(environment: &mut Environment<'static>, gettext: &Gettext
     );
 
     environment.add_function("locale", move || scope().tag());
+}
+
+/// The application's `lang` translation of `text`, in Laravel's current language. Outside the
+/// application there are no `lang` files, and `text` is returned as it is.
+fn lang_translation(text: &str) -> String {
+    if Context::current().is_some() {
+        laravel::lang::get!(text)
+    } else {
+        text.to_owned()
+    }
+}
+
+/// Fills `:name` placeholders from keyword arguments, as Laravel's `__` does: `:Name`
+/// capitalizes the value's first letter, `:NAME` all of it, and a placeholder without a value
+/// stays as written.
+fn replace_names(text: &str, names: &Kwargs) -> Result<String, Error> {
+    let names = names
+        .args()
+        .map(|name| Ok((name, names.get::<Value>(name)?.to_string())))
+        .collect::<Result<Vec<_>, Error>>()?;
+    if names.is_empty() {
+        return Ok(text.to_owned());
+    }
+
+    let mut output = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(':') {
+        output.push_str(&rest[..start]);
+        rest = &rest[start + 1..];
+
+        let end = rest
+            .find(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .unwrap_or(rest.len());
+        let (placeholder, after) = rest.split_at(end);
+        if let Some(value) = replacement(placeholder, &names) {
+            output.push_str(&value);
+        } else {
+            output.push(':');
+            output.push_str(placeholder);
+        }
+        rest = after;
+    }
+    output.push_str(rest);
+    Ok(output)
+}
+
+fn replacement<'a>(placeholder: &str, names: &'a [(&str, String)]) -> Option<Cow<'a, str>> {
+    if let Some((_, value)) = names.iter().find(|(name, _)| *name == placeholder) {
+        return Some(Cow::Borrowed(value));
+    }
+    names.iter().find_map(|(name, value)| {
+        if placeholder == upper_first(name) {
+            Some(Cow::Owned(upper_first(value)))
+        } else if placeholder == name.to_uppercase() {
+            Some(Cow::Owned(value.to_uppercase()))
+        } else {
+            None
+        }
+    })
+}
+
+fn upper_first(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(chars).collect()
+    })
 }
 
 /// Template values as placeholder values: numbers stay numbers, everything else is its text.
@@ -149,6 +231,22 @@ mod tests {
         let rendered = environment.render_str(r#"{{ __("Settings") }} {{ locale() }}"#, ());
 
         assert_eq!(rendered.unwrap(), "Paramètres fr-FR");
+    }
+
+    #[test]
+    fn keyword_arguments_fill_colon_placeholders() {
+        let (environment, gettext) = environment("en_US");
+
+        let rendered = environment.render_str(
+            r#"{{ __("Welcome back, :name! :Name :NAME :other", name="ada") }}"#,
+            (),
+        );
+        let translated = gettext.with_locale_sync("de_DE", || {
+            environment.render_str(r#"{{ __("Hello %s", "Ada", unused="x") }}"#, ())
+        });
+
+        assert_eq!(rendered.unwrap(), "Welcome back, ada! Ada ADA :other");
+        assert_eq!(translated.unwrap(), "Hallo Ada");
     }
 
     #[test]

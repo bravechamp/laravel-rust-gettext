@@ -27,6 +27,10 @@ type Resolver = dyn for<'a> Fn(&'a Request) -> LocaleFuture<'a> + Send + Sync;
 /// could decide, the response gets `Vary: Accept-Language`, so a shared cache doesn't serve one
 /// visitor's language to another.
 ///
+/// It also sets Laravel's own language to the chosen locale with [`laravel::lang::set_locale`],
+/// so the messages Laravel translates from the `lang` directory, such as validation errors and
+/// the password reset email, are in the same language.
+///
 /// Add it after the [`GettextServiceProvider`](crate::GettextServiceProvider) is registered,
 /// usually to the `web` group, where it runs after the session has started and so can see the
 /// logged-in user:
@@ -112,6 +116,7 @@ impl Middleware for SetLocale {
     async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
         let gettext = laravel::resolve::<Gettext>().await?;
         let (scope, by_header) = self.choose(&gettext, &request).await;
+        laravel::lang::set_locale(scope.locale());
         let mut response = scope.run(next.run(request)).await;
 
         if by_header {

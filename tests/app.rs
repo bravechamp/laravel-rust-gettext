@@ -1,9 +1,19 @@
 //! The provider, middleware and template functions in a running application.
 
-use laravel::foundation::ApplicationBuilder;
+use laravel::container::Registrar;
+use laravel::foundation::{ApplicationBuilder, ServiceProvider};
 use laravel::testing::prelude::*;
 use laravel::view::{View, data, view};
 use laravel_rust_gettext::{GettextServiceProvider, SetLocale, current_locale, gettext};
+
+/// Stands in for a package that ships `lang` translations, as Laravel's own messages are.
+struct FixtureTranslations;
+
+impl ServiceProvider for FixtureTranslations {
+    fn register(&self, app: &mut Registrar) {
+        app.translations(laravel::embed!("tests/fixtures/lang"));
+    }
+}
 
 fn configure() -> ApplicationBuilder {
     Application::configure()
@@ -11,6 +21,7 @@ fn configure() -> ApplicationBuilder {
         .with_env("GETTEXT_PATH", "tests/fixtures/locale")
         .with_providers(|providers| {
             providers.add(GettextServiceProvider);
+            providers.add(FixtureTranslations);
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
@@ -26,6 +37,7 @@ fn configure() -> ApplicationBuilder {
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.get("/greeting", greeting);
+                route.get("/framework", framework);
                 route.get("/handler", handler);
             });
         })
@@ -37,6 +49,11 @@ fn create() -> Application {
 
 async fn greeting() -> View {
     view("fixtures::greeting", data! { name => "Ada", count => 3 })
+}
+
+/// Calls `__` as Laravel's own templates do, next to a gettext call.
+async fn framework() -> View {
+    view("fixtures::framework", data! { name => "Ada" })
 }
 
 async fn handler() -> String {
@@ -58,6 +75,17 @@ async fn a_view_uses_the_locale_from_accept_language(app: Application) {
         .assert_ok()
         .assert_see(r#"<p lang="de-DE">Hallo Ada | 3 Dateien</p>"#)
         .assert_header_contains("vary", "Accept-Language");
+}
+
+#[laravel::test(app = create)]
+async fn laravel_style_calls_use_the_lang_files_in_the_same_locale(app: Application) {
+    app.get("/framework")
+        .header("accept-language", "de")
+        .await
+        .assert_ok()
+        .assert_see(
+            r#"<p lang="de-DE">Passwort zurücksetzen | Dieser Link läuft in 60 Minuten ab. | Hallo Ada</p>"#,
+        );
 }
 
 #[laravel::test(app = create)]

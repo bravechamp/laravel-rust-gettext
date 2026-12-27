@@ -91,7 +91,7 @@ fn lang_translation(text: &str) -> String {
 fn replace_names(text: &str, names: &Kwargs) -> Result<String, Error> {
     let names = names
         .args()
-        .map(|name| Ok((name, names.get::<Value>(name)?.to_string())))
+        .map(|name| Ok((name, text_of(&names.get::<Value>(name)?))))
         .collect::<Result<Vec<_>, Error>>()?;
     if names.is_empty() {
         return Ok(text.to_owned());
@@ -159,9 +159,19 @@ fn values(args: &[Value]) -> Vec<Arg> {
                     return Arg::Float(float);
                 }
             }
-            Arg::Str(value.to_string())
+            Arg::Str(text_of(value))
         })
         .collect()
+}
+
+/// A template value as placeholder text. `None` is empty, as in Laravel's `__` and PHP's
+/// `sprintf`, instead of the word `none`.
+fn text_of(value: &Value) -> String {
+    if value.is_none() {
+        String::new()
+    } else {
+        value.to_string()
+    }
 }
 
 /// The count that chooses a plural form. A negative count chooses by its size, and a fractional
@@ -247,6 +257,18 @@ mod tests {
 
         assert_eq!(rendered.unwrap(), "Welcome back, ada! Ada ADA :other");
         assert_eq!(translated.unwrap(), "Hallo Ada");
+    }
+
+    #[test]
+    fn none_fills_placeholders_with_nothing() {
+        let (environment, _) = environment("en_US");
+
+        let rendered = environment.render_str(
+            r#"{{ __("[:notes] [%s]", notes, notes=notes) }}"#,
+            laravel::view::minijinja::context! { notes => None::<&str> },
+        );
+
+        assert_eq!(rendered.unwrap(), "[] []");
     }
 
     #[test]

@@ -20,4 +20,4 @@ All notable changes to this project are documented in this file. The format is b
 - `GettextServiceProvider` with `GETTEXT_PATH` and `GETTEXT_LOCALE`, and the MiniJinja functions
   `__`, `_n`, `_p`, `_np` and `locale`. `__` also takes Laravel's keyword arguments and falls back
   to the application's `lang` translations, since it replaces Laravel's function of that name.
-- Support for laravel-rust 0.5.
+- Support for laravel-rust 0.7.

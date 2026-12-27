@@ -162,7 +162,7 @@ that went through `SetLocale` uses the default locale.
 The output is escaped like any other value, translation included. A translation that contains
 markup needs `|safe`, and then its placeholder values are not escaped either.
 
-Laravel for Rust 0.5 has a `__` view function of its own, for its JSON translations in `lang`.
+Laravel for Rust has a `__` view function of its own, for its JSON translations in `lang`.
 This crate's `__` replaces it and does its job too, so Laravel's own templates, such as the
 password reset email, keep working:
 
@@ -170,7 +170,7 @@ password reset email, keep working:
   current language (see [Choosing the locale](#choosing-the-locale)).
 - Keyword arguments fill `:name` placeholders as Laravel does, `:Name` and `:NAME` included:
   `{{ __("This link expires in :minutes minutes.", minutes=60) }}`. Positional arguments still
-  fill `%s` placeholders.
+  fill `%s` placeholders. A `none` value fills either kind with nothing, as Laravel does.
 
 Laravel's `trans_choice` stays as it is. If another package registers `_n`, `_p`, `_np` or
 `locale`, the provider registered later wins.
@@ -215,7 +215,7 @@ then `lang/de.json`.
 
 ## Compatibility
 
-laravel-rust-gettext 0.1 works with laravel-rust 0.5. Minimum Rust version: 1.99.
+laravel-rust-gettext 0.1 works with laravel-rust 0.7. Minimum Rust version: 1.99.
 
 ## License
 
